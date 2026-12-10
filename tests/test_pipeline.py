@@ -53,3 +53,29 @@ def test_pairfinder_rejects_same_name_different_bet():
     poly = [("nba-mvp-sga", "NBA MVP Shai Gilgeous-Alexander", "Shai Gilgeous-Alexander")]
     found = find_candidates(kalshi, poly, min_score=0.4)
     assert [f[1] for f in found] == ["KXNBAMVP-SGA"]
+
+
+def test_game_matcher_never_pairs_iowa_with_iowa_state():
+    import datetime as dt
+    from qt.games import KalshiTeamMarket, PolyGame, match_games, team_match
+    assert not team_match("Iowa", "Iowa St.")
+    assert not team_match("Iowa", "Iowa State")
+    assert team_match("Montana St.", "Montana State")
+    assert team_match("Detroit", "Detroit Pistons")
+    d = dt.date(2026, 12, 10)
+    poly = [PolyGame("aec-cbb-iowast-iowa-2026-12-10", "cbb", d, "Iowa St.", "Iowa")]
+    kalshi = [KalshiTeamMarket("EV-IOWA", "EV", "cbb", d, "Iowa", "Iowa St.", "IOWA", "ISU"),
+              KalshiTeamMarket("EV-ISU", "EV", "cbb", d, "Iowa St.", "Iowa", "ISU", "IOWA")]
+    pairs = match_games(poly, kalshi)
+    assert [p.kalshi_ticker for p in pairs] == ["EV-ISU"]
+
+
+def test_game_matcher_nba_codes():
+    import datetime as dt
+    from qt.games import KalshiTeamMarket, PolyGame, match_games
+    d = dt.date(2026, 12, 12)
+    poly = [PolyGame("aec-nba-gs-cle-2026-12-12", "nba", d, "GS Warriors", "CLE Cavaliers"),
+            PolyGame("aec-nba-lal-sa-2026-12-12", "nba", d, "LA Lakers", "SA Spurs")]
+    kalshi = [KalshiTeamMarket("E1-GSW", "E1", "nba", d, "Golden State", "Cleveland", "GSW", "CLE"),
+              KalshiTeamMarket("E2-LAL", "E2", "nba", d, "Los Angeles L", "San Antonio", "LAL", "SAS")]
+    assert [p.kalshi_ticker for p in match_games(poly, kalshi)] == ["E1-GSW", "E2-LAL"]

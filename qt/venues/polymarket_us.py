@@ -12,6 +12,7 @@ a value above 1 shows up. Print one raw book (`python -m qt raw-book poly
 """
 from __future__ import annotations
 
+import time
 from typing import Any, Iterator, Optional
 
 import requests
@@ -26,10 +27,15 @@ class PolymarketUSClient:
         self.timeout = timeout
         self.http = requests.Session()
 
-    def get(self, path: str, params: Optional[dict] = None) -> Any:
-        r = self.http.get(self.gateway + path, params=params, timeout=self.timeout)
-        r.raise_for_status()
-        return r.json()
+    def get(self, path: str, params: Optional[dict] = None, retries: int = 5) -> Any:
+        for attempt in range(retries + 1):
+            r = self.http.get(self.gateway + path, params=params, timeout=self.timeout)
+            if r.status_code == 429 and attempt < retries:
+                wait = float(r.headers.get("Retry-After", 0) or 0) or min(2 ** attempt, 20)
+                time.sleep(wait)
+                continue
+            r.raise_for_status()
+            return r.json()
 
     def iter_open_markets(self, limit: int = 100, max_pages: int = 50) -> Iterator[dict]:
         for page in range(max_pages):
