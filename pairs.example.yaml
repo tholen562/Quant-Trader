@@ -1,0 +1,12 @@
+# Copy to pairs.yaml. Each pair is the SAME event on both venues.
+# Read both contracts' settlement rules side by side before adding a pair:
+# a different data source or cutoff time turns "arbitrage" into a bet.
+#
+# Find candidates with:
+#   python -m qt markets kalshi --search "fed rate"
+#   python -m qt markets poly --search "fed rate"
+
+- name: example-fed-cut-january
+  kalshi_ticker: REPLACE-WITH-KALSHI-TICKER
+  polymarket_slug: replace-with-polymarket-us-slug
+  event_group: fed-january   # pairs tied to one event share a group (10% cap)
