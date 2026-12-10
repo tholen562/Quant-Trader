@@ -51,15 +51,33 @@ def find_candidates(
     min_score: float = 0.45,
     top: int = 50,
 ) -> list[tuple[float, str, str, str, str]]:
-    """kalshi/poly: lists of (id, title). Returns (score, k_id, k_title, p_id, p_title)."""
-    poly_anchors = [(pid, pt, _anchors(pt)) for pid, pt in poly]
+    """kalshi: (id, title). poly: (id, title) or (id, title, outcome_name).
+
+    When an outcome name is given (Polymarket US puts "Fjord" in `title` and
+    "Oscar Winner: Best Picture" in `question`), every word of it must appear
+    in the Kalshi text, or the pair is skipped.
+    Returns (score, k_id, k_title, p_id, p_title).
+    """
+    poly_rows = []
+    for row in poly:
+        pid, pt = row[0], row[1]
+        must = set(_tokens(row[2])) if len(row) > 2 and row[2] else set()
+        poly_rows.append((pid, pt, _anchors(pt), must))
     out = []
     for kid, kt in kalshi:
-        ka = _anchors(kt)
-        for pid, pt, pa in poly_anchors:
+        ka, ktoks = _anchors(kt), set(_tokens(kt))
+        for pid, pt, pa, must in poly_rows:
+            if must and not must <= ktoks:
+                continue  # outcome name missing: a different nominee or team
             if ka != pa:
                 continue  # different numbers or dates: not the same contract
-            s = similarity(kt, pt)
+            if must:
+                # the name matched; now the EVENT words must match on their own
+                k_event = " ".join(t for t in _tokens(kt) if t not in must)
+                p_event = " ".join(t for t in _tokens(pt) if t not in must)
+                s = similarity(k_event, p_event)
+            else:
+                s = similarity(kt, pt)
             if s >= min_score:
                 out.append((s, kid, kt, pid, pt))
     out.sort(reverse=True)

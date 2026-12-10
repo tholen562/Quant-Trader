@@ -67,25 +67,37 @@ class KalshiClient:
             "KALSHI-ACCESS-SIGNATURE": self._sign(ts + method.upper() + path.split("?")[0]),
         }
 
-    def get(self, endpoint: str, params: Optional[dict] = None) -> Any:
+    def get(self, endpoint: str, params: Optional[dict] = None, retries: int = 5) -> Any:
         path = API_PREFIX + endpoint
-        r = self.http.get(
-            self.host + path, params=params, headers=self._headers("GET", path), timeout=self.timeout
-        )
-        r.raise_for_status()
-        return r.json()
+        for attempt in range(retries + 1):
+            r = self.http.get(
+                self.host + path, params=params, headers=self._headers("GET", path), timeout=self.timeout
+            )
+            if r.status_code == 429 and attempt < retries:
+                # rate limited: back off, honoring Retry-After when given
+                wait = float(r.headers.get("Retry-After", 0) or 0) or min(2 ** attempt, 20)
+                time.sleep(wait)
+                continue
+            r.raise_for_status()
+            return r.json()
 
     # ---- account (needs a key) -------------------------------------------
     def balance(self) -> Any:
         return self.get("/portfolio/balance")
 
     # ---- market data -----------------------------------------------------
-    def iter_open_markets(self, limit: int = 200, max_pages: int = 10) -> Iterator[dict]:
+    def iter_open_markets(
+        self, limit: int = 1000, max_pages: int = 100, pause_s: float = 0.25
+    ) -> Iterator[dict]:
+        """Open markets, skipping multi-leg combo markets (mve_filter=exclude),
+        which never have a twin on another venue."""
         cursor = None
-        for _ in range(max_pages):
-            params = {"status": "open", "limit": limit}
+        for page in range(max_pages):
+            params = {"status": "open", "limit": limit, "mve_filter": "exclude"}
             if cursor:
                 params["cursor"] = cursor
+            if page:
+                time.sleep(pause_s)  # stay under the public rate limit
             data = self.get("/markets", params)
             yield from data.get("markets", [])
             cursor = data.get("cursor")

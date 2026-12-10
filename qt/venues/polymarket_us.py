@@ -31,7 +31,7 @@ class PolymarketUSClient:
         r.raise_for_status()
         return r.json()
 
-    def iter_open_markets(self, limit: int = 100, max_pages: int = 10) -> Iterator[dict]:
+    def iter_open_markets(self, limit: int = 100, max_pages: int = 50) -> Iterator[dict]:
         for page in range(max_pages):
             data = self.get(
                 "/v1/markets",

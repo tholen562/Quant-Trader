@@ -37,3 +37,19 @@ def test_settle_and_dashboard_end_to_end(tmp_path):
     out = build(store, str(tmp_path / "dash.html"))
     page = open(out).read()
     assert "passes" in page and "$11.58" in page
+
+
+def test_pairfinder_requires_outcome_name():
+    kalshi = [("KXOSCARPIC-27-FJO", "Will Fjord win Best Picture at the Oscars? Fjord"),
+              ("KXOSCARPIC-27-POS", "Will Possible Love win Best Picture at the Oscars? Possible Love")]
+    poly = [("bestpic-fjord", "Oscar Winner: Best Picture Fjord", "Fjord")]
+    found = find_candidates(kalshi, poly, min_score=0.3)
+    assert [f[1] for f in found] == ["KXOSCARPIC-27-FJO"]
+
+
+def test_pairfinder_rejects_same_name_different_bet():
+    kalshi = [("KXDD-SGA", "Shai Gilgeous-Alexander: Double Double Shai Gilgeous-Alexander"),
+              ("KXNBAMVP-SGA", "Who will win NBA MVP? Shai Gilgeous-Alexander")]
+    poly = [("nba-mvp-sga", "NBA MVP Shai Gilgeous-Alexander", "Shai Gilgeous-Alexander")]
+    found = find_candidates(kalshi, poly, min_score=0.4)
+    assert [f[1] for f in found] == ["KXNBAMVP-SGA"]

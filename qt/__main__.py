@@ -142,9 +142,13 @@ def cmd_summary(_args) -> int:
 def cmd_find_pairs(args) -> int:
     from qt.pairfinder import find_candidates
 
-    k = [(m.get("ticker"), m.get("title", "")) for m in KalshiClient().iter_open_markets()]
-    p = [(m.get("slug"), m.get("question") or m.get("title", ""))
-         for m in PolymarketUSClient().iter_open_markets()]
+    k = [(m.get("ticker"), f"{m.get('title', '')} {m.get('yes_sub_title') or ''}".strip())
+         for m in KalshiClient().iter_open_markets()]
+    p = []
+    for m in PolymarketUSClient().iter_open_markets():
+        q, t = m.get("question") or "", m.get("title") or ""
+        outcome = t if t and t.lower() not in q.lower() else ""
+        p.append((m.get("slug"), f"{q} {outcome}".strip(), outcome))
     print(f"# {len(k)} Kalshi and {len(p)} Polymarket US open markets compared.")
     print("# CANDIDATES ONLY: read both settlement rules before copying into pairs.yaml.")
     for score, kid, kt, pid, pt in find_candidates(k, p, min_score=args.min_score, top=args.top):
