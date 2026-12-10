@@ -87,7 +87,7 @@ def main() -> None:
 
     store, risk = Store(settings.db_path), RiskManager()
     kalshi, poly = KalshiClient(), PolymarketUSClient()
-    maker = MakerSim(store, RiskManager(), settings.min_edge, log=log)
+    maker = MakerSim(store, RiskManager(), settings.min_edge, log=log, kalshi=kalshi, poly=poly)
     last: dict = {}
     stamp = _code_stamp()
     log(f"daemon started (paper mode, Kalshi {settings.kalshi_env})")
