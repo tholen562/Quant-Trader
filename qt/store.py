@@ -22,6 +22,10 @@ CREATE TABLE IF NOT EXISTS paper_fills (
     side TEXT NOT NULL, price REAL NOT NULL, contracts REAL NOT NULL, fee REAL NOT NULL,
     expected_edge REAL NOT NULL
 );
+CREATE TABLE IF NOT EXISTS settlements (
+    ts REAL NOT NULL, venue TEXT NOT NULL, market TEXT NOT NULL, result_yes REAL NOT NULL,
+    PRIMARY KEY (venue, market)
+);
 """
 
 

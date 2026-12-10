@@ -15,7 +15,10 @@ a real order. Live execution is added after paper trading passes its gate
 | Arb scanner | `qt/arb.py` | Same event on both venues: YES + NO for less than $1 after fees |
 | Risk layer | `qt/risk.py` | 2% per trade, 10% per event, 5% daily stop, 20% kill switch, stale-data check |
 | Storage | `qt/store.py` | SQLite: every book snapshot, signal and paper fill |
-| CLI | `qt/__main__.py` | `check`, `markets`, `raw-book`, `run`, `summary` |
+| Pair finder | `qt/pairfinder.py` | Suggests matching markets; numbers and dates must agree |
+| Settlement | `qt/settle.py` | Records results and realized P&L for paper fills |
+| Dashboard | `qt/dashboard.py` | HTML page: realized P&L vs expected edge (the 50% gate) |
+| CLI | `qt/__main__.py` | `check`, `markets`, `find-pairs`, `raw-book`, `run`, `settle`, `dashboard`, `summary` |
 
 ## Setup
 
@@ -32,11 +35,12 @@ python -m qt check              # tests both venues and your key
 ## Daily use
 
 ```bash
-python -m qt markets kalshi --search "fed"   # find matching markets
-python -m qt markets poly --search "fed"
+python -m qt find-pairs                      # suggested pairs, as YAML to review
+python -m qt markets kalshi --search "fed"   # or search each venue by hand
 python -m qt raw-book poly <slug>            # confirm price units once
 python -m qt run                             # collect + scan + paper trade
-python -m qt summary
+python -m qt settle                          # once markets resolve
+python -m qt dashboard                       # writes data/dashboard.html
 ```
 
 ## Before trusting a signal

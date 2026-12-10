@@ -5,6 +5,9 @@
   raw-book kalshi|poly MARKET   print one raw order book (to verify units)
   run [--once]                  collect books, scan pairs, paper-trade signals
   summary                       counts and totals from the database
+  find-pairs                    suggest matching markets across the two venues
+  settle                        record results for resolved markets
+  dashboard                     write data/dashboard.html (realized vs expected edge)
 
 Paper trading only. Nothing here places a real order.
 """
@@ -136,6 +139,39 @@ def cmd_summary(_args) -> int:
     return 0
 
 
+def cmd_find_pairs(args) -> int:
+    from qt.pairfinder import find_candidates
+
+    k = [(m.get("ticker"), m.get("title", "")) for m in KalshiClient().iter_open_markets()]
+    p = [(m.get("slug"), m.get("question") or m.get("title", ""))
+         for m in PolymarketUSClient().iter_open_markets()]
+    print(f"# {len(k)} Kalshi and {len(p)} Polymarket US open markets compared.")
+    print("# CANDIDATES ONLY: read both settlement rules before copying into pairs.yaml.")
+    for score, kid, kt, pid, pt in find_candidates(k, p, min_score=args.min_score, top=args.top):
+        print(f"\n# score {score}\n#   Kalshi: {kt}\n#   Poly:   {pt}")
+        print(f"- name: {pid}\n  kalshi_ticker: {kid}\n  polymarket_slug: {pid}\n  event_group: {pid}")
+    return 0
+
+
+def cmd_settle(_args) -> int:
+    from qt.settle import kalshi_result, polymarket_us_result, settle_open
+
+    k, p = KalshiClient(), PolymarketUSClient()
+    n = settle_open(Store(settings.db_path), {
+        "kalshi": lambda m: kalshi_result(k, m),
+        "polymarket_us": lambda m: polymarket_us_result(p, m),
+    })
+    print(f"Settled {n} market(s).")
+    return 0
+
+
+def cmd_dashboard(args) -> int:
+    from qt.dashboard import build
+
+    print("Wrote", build(Store(settings.db_path), args.out))
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="qt")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -153,6 +189,14 @@ def main(argv=None) -> int:
     r.add_argument("--once", action="store_true")
     r.set_defaults(fn=cmd_run)
     sub.add_parser("summary").set_defaults(fn=cmd_summary)
+    fp = sub.add_parser("find-pairs")
+    fp.add_argument("--min-score", type=float, default=0.45)
+    fp.add_argument("--top", type=int, default=30)
+    fp.set_defaults(fn=cmd_find_pairs)
+    sub.add_parser("settle").set_defaults(fn=cmd_settle)
+    d = sub.add_parser("dashboard")
+    d.add_argument("--out", default="data/dashboard.html")
+    d.set_defaults(fn=cmd_dashboard)
     args = ap.parse_args(argv)
     return args.fn(args)
 
