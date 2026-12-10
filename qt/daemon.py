@@ -24,7 +24,7 @@ from qt.venues.polymarket_us import PolymarketUSClient
 
 PAIRS_EVERY = 6 * 3600
 SETTLE_EVERY = 3600
-STOCKS_EVERY = 60
+STOCKS_EVERY = 5
 STOCK_SYMBOLS = ["SPY", "QQQ", "AAPL", "MSFT", "NVDA"]
 
 
@@ -41,6 +41,14 @@ def _alpaca_keys_from_env_file() -> dict:
     except FileNotFoundError:
         pass
     return keys
+
+
+def _code_stamp() -> float:
+    """Newest modification time of the bot's code. When it changes (after a
+    git pull), the daemon exits and launchd restarts it on the new code."""
+    import pathlib
+    root = pathlib.Path(__file__).resolve().parent
+    return max(f.stat().st_mtime for f in root.rglob("*.py"))
 
 
 def log(msg: str) -> None:
@@ -75,12 +83,19 @@ def main() -> None:
     from qt.dashboard import build as build_dashboard
     from qt.settle import kalshi_result, polymarket_us_result, settle_open
 
+    from qt.maker import MakerSim
+
     store, risk = Store(settings.db_path), RiskManager()
     kalshi, poly = KalshiClient(), PolymarketUSClient()
+    maker = MakerSim(store, RiskManager(), settings.min_edge, log=log)
     last: dict = {}
+    stamp = _code_stamp()
     log(f"daemon started (paper mode, Kalshi {settings.kalshi_env})")
     while True:
         now = time.time()
+        if _code_stamp() != stamp:
+            log("code updated: restarting on the new version")
+            raise SystemExit(0)  # launchd KeepAlive starts it again
         try:
             if _every(last, "pairs", PAIRS_EVERY, now):
                 kept = build_game_pairs(kalshi, poly, days=2, out="pairs.yaml")
@@ -91,13 +106,14 @@ def main() -> None:
                 store.save_book(b)
             for pair, sig, kb, pb in signals:
                 paper_trade(store, risk, pair, sig, kb, pb)
+            maker.step(pairs, {b.market: b for b in books})
             if _every(last, "settle", SETTLE_EVERY, now):
                 n = settle_open(store, {
                     "kalshi": lambda m: kalshi_result(kalshi, m),
                     "polymarket_us": lambda m: polymarket_us_result(poly, m),
                 })
                 build_dashboard(store, "data/dashboard.html")
-                log(f"settled {n} market(s); dashboard updated; {store.summary()}")
+                log(f"settled {n} market(s); dashboard updated; {maker.summary()}; {store.summary()}")
             if _every(last, "stocks", STOCKS_EVERY, now):
                 from qt.venues.alpaca import AlpacaClient
                 c = AlpacaClient(**_alpaca_keys_from_env_file())
