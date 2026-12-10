@@ -207,7 +207,8 @@ def match_games(poly: list[PolyGame], kalshi: list[KalshiTeamMarket]) -> list[Pa
                     break
                 used.add(g.slug)
                 pairs.append(Pair(name=g.slug, kalshi_ticker=k.ticker,
-                                  polymarket_slug=g.slug, event_group=k.event_ticker))
+                                  polymarket_slug=g.slug, event_group=k.event_ticker,
+                                  title=f"{g.yes_team} vs {g.no_team} ({g.date:%b %d})"))
                 break
     return pairs
 

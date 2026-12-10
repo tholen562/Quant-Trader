@@ -83,11 +83,13 @@ def main() -> None:
     from qt.dashboard import build as build_dashboard
     from qt.settle import kalshi_result, polymarket_us_result, settle_open
 
+    from qt.alerts import Alerter, gap_alerts
     from qt.maker import MakerSim
 
     store, risk = Store(settings.db_path), RiskManager()
     kalshi, poly = KalshiClient(), PolymarketUSClient()
     maker = MakerSim(store, RiskManager(), settings.min_edge, log=log, kalshi=kalshi, poly=poly)
+    alerter = Alerter(log=log)
     last: dict = {}
     stamp = _code_stamp()
     log(f"daemon started (paper mode, Kalshi {settings.kalshi_env})")
@@ -106,7 +108,16 @@ def main() -> None:
                 store.save_book(b)
             for pair, sig, kb, pb in signals:
                 paper_trade(store, risk, pair, sig, kb, pb)
-            maker.step(pairs, {b.market: b for b in books})
+                alerter.notify(f"arb:{pair.name}", "Paper arb found",
+                               f"{pair.title or pair.name}: {sig.action}, edge {sig.edge_per_contract * 100:.1f}c/contract. "
+                               f"Check DraftKings.")
+            by_market = {b.market: b for b in books}
+            fills_before = maker.fills
+            maker.step(pairs, by_market)
+            if maker.fills > fills_before:
+                alerter.notify("maker", "Paper limit order filled",
+                               f"{maker.fills - fills_before} new paper fill(s). Details in the daily report.")
+            gap_alerts(alerter, pairs, by_market)
             if _every(last, "settle", SETTLE_EVERY, now):
                 n = settle_open(store, {
                     "kalshi": lambda m: kalshi_result(kalshi, m),

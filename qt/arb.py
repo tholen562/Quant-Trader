@@ -26,6 +26,7 @@ class Pair:
     kalshi_ticker: str
     polymarket_slug: str
     event_group: str  # for the per-event exposure cap
+    title: str = ""   # readable name, e.g. "Iowa St. vs Iowa (Dec 10)"
 
 
 def load_pairs(path: str = "pairs.yaml") -> list[Pair]:
@@ -39,6 +40,7 @@ def load_pairs(path: str = "pairs.yaml") -> list[Pair]:
             kalshi_ticker=r["kalshi_ticker"],
             polymarket_slug=r["polymarket_slug"],
             event_group=r.get("event_group", r["name"]),
+            title=r.get("title", ""),
         )
         for r in rows
     ]
