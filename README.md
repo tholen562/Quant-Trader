@@ -50,7 +50,19 @@ python -m qt dashboard                       # writes data/dashboard.html
 2. Read both contracts' settlement rules for every pair in `pairs.yaml`.
 3. Check the fee rates in `qt/fees.py` against each venue's current schedule.
 
-## Running it around the clock
+## Running it on the Mac (always on)
+
+```bash
+bash ~/Claude/quant-trader/scripts/install-mac.sh   # one time
+```
+
+That installs a background service that starts at login, restarts if it
+crashes, and keeps the Mac awake while plugged in. It scans every pair every
+few seconds, rebuilds game pairs every 6 hours, and settles results and
+updates `data/dashboard.html` hourly. Log: `data/daemon.log`.
+After pulling new code: `scripts/restart-mac.sh`. To stop: `scripts/uninstall-mac.sh`.
+
+## Running it on a cloud server instead
 
 Use a small cloud server: `docker build -t qt .` then
 `docker run -d --restart unless-stopped -v $PWD/.env:/app/.env -v $PWD/secrets:/app/secrets -v $PWD/data:/app/data -v $PWD/pairs.yaml:/app/pairs.yaml qt`.
