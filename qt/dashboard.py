@@ -65,7 +65,11 @@ h1{{font-size:22px;margin:0 0 4px}} .muted{{color:#666}}
 .tile{{border:1px solid #ddd;border-radius:8px;padding:12px}} .tile b{{display:block;font-size:22px}}
 table{{width:100%;border-collapse:collapse;font-size:14px}} td,th{{padding:6px;border-bottom:1px solid #eee;text-align:left}}
 .num{{text-align:right;font-variant-numeric:tabular-nums}}
+.links{{margin:0 0 16px}} .btn{{display:inline-block;padding:8px 14px;border-radius:8px;background:#111;color:#fff;text-decoration:none;font-weight:600;margin:0 8px 8px 0}}
+.btn.ghost{{background:none;color:#111;border:1px solid #ccc}}
 </style></head><body>
+<p class='links'><a class='btn' href='https://predictions.draftkings.com' target='_blank' rel='noopener'>Open DraftKings Predictions &#8599;</a>
+<a class='btn ghost' href='https://apps.apple.com/us/app/id6747457568' target='_blank' rel='noopener'>Get the iPhone app</a></p>
 <h1>Paper trading: {html.escape(gate)}</h1>
 <p class='muted'>Updated {dt.datetime.now().strftime('%b %d, %Y %H:%M')}. Paper mode, no real orders.</p>
 <div class='tiles'>
